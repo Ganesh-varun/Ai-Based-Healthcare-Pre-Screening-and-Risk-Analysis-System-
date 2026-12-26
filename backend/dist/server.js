@@ -13,7 +13,7 @@ const sos_1 = __importDefault(require("./routes/sos"));
 const sos_2 = require("./db/sos");
 dotenv_1.default.config();
 const app = (0, express_1.default)();
-const PORT = Number(process.env.BACKEND_PORT) || 5000;
+const PORT = Number(process.env.PORT || process.env.BACKEND_PORT) || 5000;
 // Initialize Database
 (0, sos_2.initDB)();
 // Middleware
