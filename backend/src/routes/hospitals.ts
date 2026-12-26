@@ -1,3 +1,4 @@
+import {pagination,pattern} from '../middleware/validation';
 
 import { Router, Request, Response } from 'express';
 import pool from '../db';
@@ -38,7 +39,7 @@ router.get('/locations', async (req: Request, res: Response) => {
         });
         res.json(locations);
     } catch (error: any) {
-        console.error('PG Location Error:', error.message);
+        console.error('PG Location Error:');
         // Secondary fallback
         const hospitals = await loadHospitalsFromCSV();
         const locationMap: Record<string, Set<string>> = {};
@@ -56,6 +57,9 @@ router.get('/locations', async (req: Request, res: Response) => {
 
 // Search hospitals with filters
 router.get('/search', async (req: Request, res: Response) => {
+    if (!pagination(req.query.page ?? '1',req.query.limit ?? '50') ||
+        Object.values(req.query).some(v=>typeof v !== 'string' || v.length>120 || v.includes('\0')))
+        return res.status(400).json({error:'Invalid search parameters'});
     try {
         const { state, district, q, category, limit = 50, page = 1 } = req.query;
         const offset = (Number(page) - 1) * Number(limit);
@@ -74,12 +78,12 @@ router.get('/search', async (req: Request, res: Response) => {
         }
         if (q) {
             whereClauses.push(`(name ILIKE $${paramIdx} OR specialties ILIKE $${paramIdx})`);
-            params.push(`%${q}%`);
+            params.push(pattern(String(q)));
             paramIdx++;
         }
         if (category && category !== 'all') {
             whereClauses.push(`(specialties ILIKE $${paramIdx} OR category ILIKE $${paramIdx})`);
-            params.push(`%${category}%`);
+            params.push(pattern(String(category)));
             paramIdx++;
         }
 
@@ -89,7 +93,7 @@ router.get('/search', async (req: Request, res: Response) => {
         const countRes = await pool.query(countQuery, params);
         const total = parseInt(countRes.rows[0].count);
 
-        if (total === 0 && !state && !district && !q) {
+        if (total === 0 && !(await pool.query('SELECT 1 FROM hospitals LIMIT 1')).rowCount) {
             // If PG is empty, fallback
             const csvResult = await searchHospitalsCSV({
                 state: state as string,
@@ -106,7 +110,7 @@ router.get('/search', async (req: Request, res: Response) => {
             SELECT id as _id, name, category, address, state, district, specialties, facilities, emergency_num, mobile, telephone
             FROM hospitals
             ${whereSql}
-            ORDER BY name
+            ORDER BY name,id
             LIMIT $${paramIdx++} OFFSET $${paramIdx++}
         `;
         const finalParams = [...params, Number(limit), offset];
@@ -122,7 +126,7 @@ router.get('/search', async (req: Request, res: Response) => {
             }
         });
     } catch (error: any) {
-        console.error('PG Search Error:', error.message);
+        console.error('PG Search Error:');
         const csvResult = await searchHospitalsCSV({
             state: req.query.state as string,
             district: req.query.district as string,
@@ -146,14 +150,15 @@ router.get('/:id', async (req: Request, res: Response) => {
             return h ? res.json(h) : res.status(404).json({ error: 'Not found' });
         }
 
-        const result = await pool.query('SELECT id as _id, * FROM hospitals WHERE id = $1', [id]);
+        if (!/^[1-9]\d{0,9}$/.test(id) || Number(id)>2147483647) return res.status(400).json({error:'Invalid hospital ID'});
+        const result = await pool.query('SELECT id as _id, name, category, address, state, district, specialties, facilities, emergency_num, mobile, telephone FROM hospitals WHERE id = $1', [id]);
         if (result.rows.length > 0) {
             return res.json(result.rows[0]);
         }
 
         res.status(404).json({ error: 'Hospital not found' });
     } catch (error: any) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error:'Hospital lookup failed' });
     }
 });
 

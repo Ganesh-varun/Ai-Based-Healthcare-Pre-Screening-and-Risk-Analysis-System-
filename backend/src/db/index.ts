@@ -10,13 +10,5 @@ const pool = new Pool({
     connectionTimeoutMillis: 15000,
 });
 
-// Test connection
-pool.query('SELECT NOW()', (err, res) => {
-    if (err) {
-        console.error('❌ PostgreSQL Connection Error:', err.message);
-    } else {
-        console.log('✅ PostgreSQL Connected Successfully');
-    }
-});
-
+pool.on('error', () => console.error('Database connection interrupted'));
 export default pool;

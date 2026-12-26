@@ -57,7 +57,7 @@ const HospitalItem = React.memo(({ item, index, onTriggerEmergency }: { item: Ho
                 </div>
                 <div className="flex items-center gap-1 bg-amber-50 px-3 py-1.5 rounded-full text-amber-700 font-black text-xs">
                     <Star size={12} fill="currentColor" />
-                    {item.rating}
+                    Unrated
                 </div>
             </div>
 
@@ -65,7 +65,7 @@ const HospitalItem = React.memo(({ item, index, onTriggerEmergency }: { item: Ho
             {item.specialists && item.specialists.length > 0 && (
                 <div className="space-y-3 mb-4 bg-slate-50/50 p-4 rounded-2xl border border-slate-100/50">
                     <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
-                        <Stethoscope size={12} /> Experts Available
+                        <Stethoscope size={12} /> Sample specialists
                     </div>
                     <div className="flex flex-col gap-3">
                         {item.specialists.slice(0, 2).map((doc: any) => (
@@ -111,7 +111,7 @@ const HospitalItem = React.memo(({ item, index, onTriggerEmergency }: { item: Ho
                         className="bg-rose-500 text-white p-3 rounded-2xl shadow-lg shadow-rose-200 hover:bg-rose-600 transition-all active:scale-95 flex items-center gap-2 px-4"
                     >
                         <Bell size={18} />
-                        <span className="text-xs font-black">ALERT</span>
+                        <span className="text-xs font-black">DEMO</span>
                     </motion.button>
                     <Link
                         href={`/appointments/${item.id}`}
@@ -139,8 +139,10 @@ export default function AppointmentsPage() {
     const [viewMode, setViewMode] = useState<'states' | 'districts'>('states');
     const [emergencyConfirm, setEmergencyConfirm] = useState<{ show: boolean, name?: string }>({ show: false });
     const [isNotified, setIsNotified] = useState(false);
-    const [mounted, setMounted] = useState(false);
+    const [nextPage,setNextPage]=useState<number|null>(null);
     const [apiHospitals, setApiHospitals] = useState<any[]>([]);
+    const [failed,setFailed]=useState(false);
+    const latest=React.useRef(0);
     const [isLoading, setIsLoading] = useState(false);
     const [locations, setLocations] = useState<Record<string, string[]>>(INDIA_LOCATIONS);
     const [displayCount, setDisplayCount] = useState(10); // Simple pagination to avoid full list render at once
@@ -161,7 +163,7 @@ export default function AppointmentsPage() {
 
     // Fetch dynamic locations on mount
     useEffect(() => {
-        setMounted(true);
+
         const fetchLocations = async () => {
             try {
                const res = await fetch(`${API_BASE}/hospitals/locations`);
@@ -182,13 +184,13 @@ const data = await res.json();
     }, []);
 
     // Fetch hospitals based on filters
-    const fetchHospitals = useCallback(async () => {
-        setIsLoading(true);
+    const fetchHospitals = useCallback(async (page=1) => {
+        const request=++latest.current; setFailed(false); setIsLoading(true);
         try {
             const params = new URLSearchParams({
                 state: selectedState,
                 district: selectedCity,
-                category: selectedCategory,
+                category: selectedCategory==='all'?'all':CATEGORIES.find(c=>c.id===selectedCategory)?.name || selectedCategory, page:String(page),
                 q: debouncedSearchValue,
                 limit: '50' // Reduced limit for better performance
             });
@@ -199,7 +201,7 @@ if (!res.ok) {
 }
 
 const data = await res.json();
-
+            if(request!==latest.current)return;
             if (!data.hospitals) {
                 console.warn('No hospitals found in API response:', data);
                 setApiHospitals([]);
@@ -214,11 +216,11 @@ const data = await res.json();
                 address: h.address || h.location || 'N/A',
                 city: h.district,
                 state: h.state,
-                rating: 4.5,
-                availability: 'Available Today',
-                distance: h.category.includes('Public') ? 'Govt Institute' : 'Private Facility',
-                isEmergency: h.emergencyNum !== '0' && h.emergencyNum !== '',
-                phone: h.mobile || h.telephone || 'N/A',
+                rating: 0,
+                availability: 'Schedule unknown',
+                distance: h.category || 'Unknown',
+                isEmergency: Boolean(String(h.emergency_num || h.emergencyNum || '').replace(/[^1-9]/g,'')),
+                phone: [h.mobile,h.telephone].find(n=>n && n !== '0') || 'N/A',
                 specialists: [
                     {
                         id: `doc-${h._id}-1`,
@@ -239,60 +241,34 @@ const data = await res.json();
                 ]
             }));
 
-            setApiHospitals(mapped);
-            setDisplayCount(10); // Reset display count when new data arrives
+            setApiHospitals(old=>page===1?mapped:[...old,...mapped]);
+            setNextPage(data.pagination.pages>page?page+1:null);
+            setDisplayCount(old=>page===1?10:old+10); // Reset display count when new data arrives
         } catch (error) {
-            console.error('Failed to fetch hospitals:', error);
+            if(request===latest.current){setFailed(true);setApiHospitals([])}
         } finally {
-            setIsLoading(false);
+            if(request===latest.current)setIsLoading(false);
         }
     }, [selectedState, selectedCity, selectedCategory, debouncedSearchValue]);
 
     useEffect(() => {
-        if (mounted) {
-            fetchHospitals();
-        }
-    }, [fetchHospitals, mounted]);
-
-    // Reset pagination when query changes
-    useEffect(() => {
-        setDisplayCount(10);
-    }, [debouncedSearchValue, selectedCategory, selectedState, selectedCity]);
+        const timer=setTimeout(()=>fetchHospitals(),50);
+        return ()=>{clearTimeout(timer);latest.current++};
+    },[fetchHospitals]);
 
     const filteredData = useMemo(() => {
-        const staticMatches = HOSPITALS_DATA.filter(item => {
-            const matchesCategory = selectedCategory === 'all' ||
-                item.specialty.toLowerCase().includes(selectedCategory.toLowerCase());
-
-            const matchesState = selectedState === 'All India' || item.state === selectedState;
-            const matchesCity = selectedCity === 'All Cities' || item.city === selectedCity;
-
-            const matchesSearch = item.name.toLowerCase().includes(debouncedSearchValue.toLowerCase());
-
-            // Advanced Filters
-            const matchesRating = item.rating >= activeFilters.minRating;
-            const matchesEmergency = !activeFilters.onlyEmergency || item.isEmergency;
-            const matchesType = activeFilters.facilityType === 'all' || 
-                (activeFilters.facilityType === 'public' && item.distance.toLowerCase().includes('govt')) ||
-                (activeFilters.facilityType === 'private' && !item.distance.toLowerCase().includes('govt'));
-
-            return matchesCategory && matchesState && matchesCity && matchesSearch && 
-                   matchesRating && matchesEmergency && matchesType;
-        });
-
         const apiMatches = apiHospitals.filter(h => {
              // Advanced Filters for API data
-             const matchesRating = 4.5 >= activeFilters.minRating; // API hospitals have default 4.5 in mapping
-             const matchesEmergency = !activeFilters.onlyEmergency || h.isEmergency;
+                          const matchesEmergency = !activeFilters.onlyEmergency || h.isEmergency;
              const matchesType = activeFilters.facilityType === 'all' || 
-                 (activeFilters.facilityType === 'public' && h.distance.toLowerCase().includes('govt')) ||
-                 (activeFilters.facilityType === 'private' && !h.distance.toLowerCase().includes('govt'));
+                 (activeFilters.facilityType === 'public' && /gov|public/i.test(h.distance)) ||
+                 (activeFilters.facilityType === 'private' && /private/i.test(h.distance));
              
-             return matchesRating && matchesEmergency && matchesType;
+             return matchesEmergency && matchesType;
         });
 
         // Combined results: API hospitals + matching static data
-        return [...apiMatches, ...staticMatches];
+        return apiMatches;
     }, [apiHospitals, selectedCategory, selectedState, selectedCity, debouncedSearchValue, activeFilters]);
 
     const displayData = useMemo(() => filteredData.slice(0, displayCount), [filteredData, displayCount]);
@@ -311,10 +287,11 @@ const data = await res.json();
     };
 
     const loadMore = () => {
-        setDisplayCount(prev => prev + 10);
+        if (nextPage && displayCount>=filteredData.length) fetchHospitals(nextPage);
+        else setDisplayCount(prev => prev + 10);
     };
 
-    if (!mounted) return null;
+    
 
     return (
         <div className="min-h-screen bg-[#F8FAFC]">
@@ -329,7 +306,7 @@ const data = await res.json();
                         <ChevronLeft size={20} className="text-slate-600" />
                     </Link>
                     <div className="text-center">
-                        <h1 className="text-lg font-bold text-slate-800 leading-none">Care Directory</h1>
+                        <h1 className="text-lg font-bold text-slate-800 leading-none">Care Directory</h1><p className="text-xs">Sample doctors · Booking demo</p>
                         <motion.button
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
@@ -356,11 +333,12 @@ const data = await res.json();
                     </div>
                     <input
                         type="text"
-                        placeholder="Search hospitals, doctors, or cities..."
+                        placeholder="Search hospitals or specialties..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="w-full pl-12 pr-4 py-4 bg-white rounded-3xl border border-slate-100 shadow-sm focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all outline-none text-slate-800 placeholder:text-slate-400"
                     />
+                    {failed && <button onClick={()=>fetchHospitals()}>Directory unavailable. Retry</button>}
                     {isLoading && (
                         <div className="absolute right-4 top-1/2 -translate-y-1/2">
                             <motion.div
@@ -426,7 +404,7 @@ const data = await res.json();
                         className="text-xl font-black text-slate-900 tracking-tight flex justify-between items-center"
                     >
                         NEARBY CARE
-                        <span className="text-[10px] bg-slate-100 text-slate-400 px-2 py-1 rounded-full">{filteredData.length} FOUND</span>
+                        <span className="text-[10px] bg-slate-100 text-slate-400 px-2 py-1 rounded-full">{filteredData.length} LOADED</span>
                     </motion.h2>
                     
                     <div className="space-y-4">
@@ -451,7 +429,7 @@ const data = await res.json();
                             )}
                         </AnimatePresence>
 
-                        {filteredData.length > displayCount && (
+                        {!failed && !isLoading && (filteredData.length > displayCount || nextPage!==null) && (
                             <motion.button
                                 whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
@@ -468,7 +446,7 @@ const data = await res.json();
             {/* Modals with AnimatePresence */}
             <AnimatePresence>
                 {isLocationOpen && (
-                    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+                    <div className="fixed inset-0 z-[3050] flex items-end justify-center bg-slate-900/60 backdrop-blur-sm p-4">
                         <motion.div
                             initial={{ y: "100%" }}
                             animate={{ y: 0 }}
@@ -570,7 +548,7 @@ const data = await res.json();
 
             <AnimatePresence>
                 {emergencyConfirm.show && (
-                    <div className="fixed inset-0 z-[110] flex items-center justify-center p-6 bg-rose-900/40 backdrop-blur-md">
+                    <div className="fixed inset-0 z-[3051] flex items-center justify-center p-6 bg-rose-900/40 backdrop-blur-md">
                         <motion.div
                             initial={{ scale: 0.9, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
@@ -587,8 +565,8 @@ const data = await res.json();
                                         <Bell size={48} />
                                     </motion.div>
                                     <div className="space-y-2">
-                                        <h3 className="text-3xl font-black text-slate-900 leading-none uppercase">Emergency Notify</h3>
-                                        <p className="text-slate-500 font-medium leading-relaxed">Alert <span className="text-rose-600 font-bold">{emergencyConfirm.name}</span> that you are arriving for urgent care?</p>
+                                        <h3 className="text-3xl font-black text-slate-900 leading-none uppercase">Alert simulation</h3>
+                                        <p className="text-slate-500 font-medium leading-relaxed">Simulate an alert to <span className="text-rose-600 font-bold">{emergencyConfirm.name}</span> that you are arriving for urgent care?</p>
                                     </div>
                                     <div className="flex gap-4">
                                         <button
@@ -601,7 +579,7 @@ const data = await res.json();
                                             onClick={confirmEmergency}
                                             className="flex-1 py-5 rounded-3xl font-black text-white bg-rose-600 shadow-xl shadow-rose-200 hover:bg-rose-700 transition-all"
                                         >
-                                            SEND ALERT
+                                            SIMULATE
                                         </button>
                                     </div>
                                 </div>
@@ -611,11 +589,11 @@ const data = await res.json();
                                         <CheckCircle2 size={48} />
                                     </div>
                                     <div className="space-y-2">
-                                        <h3 className="text-3xl font-black text-slate-900 leading-none">ALERT SENT</h3>
-                                        <p className="text-slate-500 font-medium italic">&quot;Hospital notified. Staff is preparing for your arrival at {emergencyConfirm.name}.&quot;</p>
+                                        <h3 className="text-3xl font-black text-slate-900 leading-none">DEMO COMPLETE</h3>
+                                        <p className="text-slate-500 font-medium italic">No hospital has been contacted.</p>
                                     </div>
                                     <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100">
-                                        <p className="text-emerald-700 text-sm font-bold">Please use the emergency entrance.</p>
+                                        <p className="text-emerald-700 text-sm font-bold">For emergencies call local services directly.</p>
                                     </div>
                                 </div>
                             )}
@@ -627,7 +605,7 @@ const data = await res.json();
             {/* Filter Modal */}
             <AnimatePresence>
                 {isFilterOpen && (
-                    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+                    <div className="fixed inset-0 z-[3050] flex items-end justify-center bg-slate-900/60 backdrop-blur-sm p-4">
                         <motion.div
                             initial={{ y: "100%" }}
                             animate={{ y: 0 }}
@@ -651,27 +629,7 @@ const data = await res.json();
                             </div>
 
                             <div className="flex-1 overflow-y-auto no-scrollbar space-y-8 pb-6">
-                                {/* Rating Filter */}
-                                <div className="space-y-4">
-                                    <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest">Minimum Rating</h4>
-                                    <div className="flex gap-2">
-                                        {[0, 3, 4, 4.5].map(rating => (
-                                            <button
-                                                key={rating}
-                                                onClick={() => setActiveFilters(prev => ({ ...prev, minRating: rating }))}
-                                                className={`flex-1 py-3 rounded-2xl font-bold text-sm transition-all border ${
-                                                    activeFilters.minRating === rating
-                                                    ? 'bg-amber-500 text-white border-amber-500 shadow-lg shadow-amber-100'
-                                                    : 'bg-white text-slate-500 border-slate-100'
-                                                }`}
-                                            >
-                                                {rating === 0 ? 'Any' : `${rating} ⭐`}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                {/* Emergency Filter */}
+                                
                                 <div className="space-y-4">
                                     <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest">Services</h4>
                                     <button

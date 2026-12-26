@@ -1,15 +1,15 @@
 'use client';
 
 import React, { useState } from "react";
-import { Inter } from "next/font/google";
+import "@fontsource-variable/inter/index.css";
 import "./globals.css";
-import { SyncManager } from "@/components/services/SyncManager";
+
 import { BottomNav } from "@/components/layout/BottomNav";
 import { SettingsDrawer } from "@/components/layout/SettingsDrawer";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AmbientBackground } from "@/components/layout/AmbientBackground";
 
-const inter = Inter({ subsets: ["latin"] });
+
 
 export default function RootLayout({
   children,
@@ -20,10 +20,10 @@ export default function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+      <body style={{fontFamily:"'Inter Variable', sans-serif"}}>
         <ToastProvider>
           <AmbientBackground />
-          <SyncManager />
+          <aside className="relative z-40 bg-slate-900 text-white text-center text-xs p-2">Academic demo · Dummy data only · No medical diagnosis, emergency dispatch or real bookings</aside>
           {children}
           <BottomNav onSettingsClick={() => setIsSettingsOpen(true)} />
           <SettingsDrawer

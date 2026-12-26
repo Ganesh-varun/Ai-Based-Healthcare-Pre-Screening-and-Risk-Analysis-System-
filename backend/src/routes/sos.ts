@@ -4,17 +4,16 @@ import pool from '../db/sos';
 const router = express.Router();
 
 router.post('/send', async (req, res) => {
-    const { device_id, status } = req.body;
 
     try {
         const result = await pool.query(
             `INSERT INTO sos_signals (device_id, status) 
              VALUES ($1, $2) RETURNING *`,
-            [device_id || 'unknown', status || 'sent']
+            ["demo", "simulation"]
         );
-        res.status(201).json({ success: true, signal: result.rows[0] });
+        res.status(201).json({ simulated:true, delivered:false, recorded:Boolean(result.rowCount) });
     } catch (err) {
-        console.error('❌ Error saving SOS signal:', err);
+        console.error("SOS log unavailable");
         res.status(500).json({ success: false, error: 'Database error' });
     }
 });

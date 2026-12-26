@@ -20,13 +20,13 @@ export interface OverpassElement {
 export interface Resource {
     id: string;
     name: string;
-    type: 'Hospital' | 'Ambulance' | 'Pharmacy' | 'Blood Bank' | 'Oxygen';
+    type: 'Hospital' | 'Ambulance' | 'Pharmacy' | 'Blood Bank' | 'Clinic';
     lat: number;
     lon: number;
     address: string;
     distance: string;
     phone: string;
-    status: 'Available' | 'Busy' | 'Limited';
+    status: 'Unknown' | 'Busy' | 'Limited';
 }
 
 const CATEGORY_MAP: Record<string, string> = {
@@ -34,7 +34,7 @@ const CATEGORY_MAP: Record<string, string> = {
     'Pharmacy': 'amenity=pharmacy',
     'Blood Bank': 'amenity=blood_bank',
     'Ambulance': 'amenity=ambulance_station',
-    'Oxygen': 'healthcare=oxygen_therapy'
+    'Clinic': 'amenity=clinic'
 };
 
 const OVERPASS_ENDPOINTS = [
@@ -104,15 +104,15 @@ export async function fetchNearbyResources(lat: number, lng: number, radiusMeter
                 const dist = calculateDistance(lat, lng, itemLat, itemLon);
 
                 return {
-                    id: el.id.toString(),
+                    id: el.type + el.id.toString(),
                     name: tags.name || `${type} Station`,
                     type: type,
                     lat: itemLat,
                     lon: itemLon,
                     address: tags["addr:full"] || tags["addr:street"] || tags["addr:city"] || "Location point identified",
                     distance: `${dist.toFixed(1)} km`,
-                    phone: tags.phone || (type === 'Hospital' ? '102' : '108'),
-                    status: 'Available'
+                    phone: tags.phone || '',
+                    status: 'Unknown'
                 };
             });
         } catch (error: any) {
@@ -133,7 +133,7 @@ function getResourceType(tags: any): Resource['type'] {
     if (tags.amenity === 'pharmacy') return 'Pharmacy';
     if (tags.amenity === 'blood_bank') return 'Blood Bank';
     if (tags.amenity === 'ambulance_station') return 'Ambulance';
-    if (tags.amenity === 'clinic') return 'Oxygen'; // Mapped as per requirement
+    if (tags.amenity === 'clinic') return 'Clinic'; // Mapped as per requirement
     return 'Hospital';
 }
 

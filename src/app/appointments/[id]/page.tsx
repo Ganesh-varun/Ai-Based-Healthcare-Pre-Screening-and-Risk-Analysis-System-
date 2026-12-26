@@ -46,6 +46,7 @@ export default function HospitalAppointmentPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isConfirmed, setIsConfirmed] = useState(false);
     const [bookingStatus, setBookingStatus] = useState<AppointmentStatus>('PENDING');
+    const [loading,setLoading]=useState(true);
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
@@ -53,9 +54,9 @@ export default function HospitalAppointmentPage() {
         setMounted(true);
         if (params.id) {
             // Check static data first
-            const staticH = getHospitalById(params.id as string);
+            const staticH = /^([0-9]+|csv-)/.test(String(params.id)) ? undefined : getHospitalById(params.id as string);
             if (staticH) {
-                setHospital(staticH);
+                setHospital(staticH);setLoading(false);
                 if (staticH.specialists?.length) {
                     setSelectedDoctor(staticH.specialists[0]);
                 }
@@ -79,17 +80,18 @@ const h = await res.json();
                                 city: h.district,
                                 state: h.state,
                                 rating: 4.8,
-                                availability: 'Available Today',
+                                availability: 'Schedule unknown',
                                 distance: 'N/A',
-                                isEmergency: h.emergencyNum !== '0' && h.emergencyNum !== '',
-                                phone: h.mobile || h.telephone || 'N/A',
+                                isEmergency: Boolean((h.emergency_num || h.emergencyNum || '').replace(/[^1-9]/g,'')),
+                                phone: [h.mobile,h.telephone].find(n=>n && n !== '0') || 'N/A',
                                 specialists: generateSpecialists(h._id, h.district, h.specialties && h.specialties !== '0' ? h.specialties : 'General Care')
                             };
                             setHospital(mapped);
                             setSelectedDoctor(mapped.specialists![0]);
                         }
                     } catch (error) {
-                        console.error('Failed to fetch hospital:', error);
+                        console.error('Hospital unavailable');
+                    } finally {setLoading(false);
                     }
                 };
                 fetchHospital();
@@ -97,7 +99,7 @@ const h = await res.json();
         }
     }, [params.id]);
 
-    if (!mounted) return null;
+    if (!mounted || loading) return <p className="p-10">Loading hospital…</p>;
 
     if (!hospital) {
         return (
@@ -162,7 +164,7 @@ const h = await res.json();
                                 </div>
                                 <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
                                     <Star size={14} className="text-amber-500 fill-amber-500" />
-                                    {hospital.rating} RATING
+                                    Unverified directory entry
                                 </div>
                             </div>
                         </motion.div>
@@ -175,7 +177,7 @@ const h = await res.json();
                 <div className="space-y-4">
                     <h2 className="text-sm font-black text-slate-900 uppercase tracking-[0.2em] flex items-center gap-2">
                         <Stethoscope size={16} className="text-blue-600" />
-                        Select Specialist
+                        Sample specialists • Booking simulation
                     </h2>
                     <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
                         {hospital.specialists?.map((doc) => (
@@ -267,7 +269,7 @@ const h = await res.json();
                                 <div className="relative">
                                     <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                                     <input
-                                        type="date"
+                                        type="date" min={new Date().toLocaleDateString("sv-SE")}
                                         required
                                         className="w-full pl-12 pr-4 py-4 bg-white border border-slate-100 rounded-2xl font-bold text-sm text-slate-900 outline-none focus:border-blue-500 transition-all"
                                         value={bookingDate}
@@ -307,18 +309,18 @@ const h = await res.json();
                             {isSubmitting ? (
                                 <>
                                     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                    Encrypting Dispatch...
+                                    Preparing preview…
                                 </>
                             ) : (
                                 <>
-                                    Confirm Tactical Appointment
+                                    Preview demo appointment
                                     <ArrowRight size={18} />
                                 </>
                             )}
                         </button>
                         {!selectedDoctor && (
                             <p className="text-center text-[10px] text-slate-400 font-black uppercase tracking-widest mt-4">
-                                Please select a specialist to enable dispatch
+                                Please select a specialist to preview the appointment
                             </p>
                         )}
                     </div>
@@ -332,7 +334,7 @@ const h = await res.json();
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[100] bg-slate-950 flex flex-col items-center justify-center p-8 text-center"
+                        className="fixed inset-0 z-[3050] bg-slate-950 overflow-y-auto flex flex-col items-center justify-start md:justify-center p-8 text-center"
                     >
                         <motion.div
                             initial={{ scale: 0.5, rotate: -20 }}
@@ -349,13 +351,13 @@ const h = await res.json();
 
                         <div className="space-y-4 max-w-sm">
                             <h2 className="text-4xl font-black text-white leading-none tracking-tighter uppercase italic">
-                                {bookingStatus === 'CONFIRMED' && <>MISSION <br /> CONFIRMED</>}
+                                {bookingStatus === 'CONFIRMED' && <>DEMO <br /> PREVIEW</>}
                                 {bookingStatus === 'PENDING' && <>DISPATCH <br /> PENDING</>}
                                 {bookingStatus === 'DECLINED' && <>REQUEST <br /> DECLINED</>}
                             </h2>
                             <p className="text-slate-500 font-bold uppercase tracking-widest text-xs leading-relaxed">
                                 {bookingStatus === 'CONFIRMED' && (
-                                    <>Appointment encrypted & dispatched to <span className="text-white">{hospital.name}</span>. Staff is briefed for your arrival.</>
+                                    <>Sample appointment at <span className="text-white">{hospital.name}</span>. No appointment was booked. No data was sent.</>
                                 )}
                                 {bookingStatus === 'PENDING' && (
                                     <>Your request is in the tactical queue for <span className="text-white">{hospital.name}</span>. Awaiting final authorization from the facility.</>
@@ -373,7 +375,7 @@ const h = await res.json();
                                     <p className="text-white font-bold">{selectedDoctor?.name}</p>
                                 </div>
                                 <div className="text-right">
-                                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Time Delta</p>
+                                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Requested time</p>
                                     <p className="text-white font-bold">{bookingDate} @ {bookingTime}</p>
                                 </div>
                             </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { headers,useSignOut } from '@/lib/account';
 import React from 'react';
 import { DatasetUpload } from '@/components/features/upload/DatasetUpload';
 import { DatasetList } from '@/components/features/upload/DatasetList';
@@ -7,6 +8,14 @@ import { ChevronLeft, Database, LayoutDashboard, Settings } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AdminPage() {
+    const signOut=useSignOut();
+    const [access,setAccess]=React.useState('Checking access…');
+    React.useEffect(()=>{
+        fetch(process.env.NEXT_PUBLIC_API_URL+'/api/auth/admin',{headers:headers()})
+            .then(r=>setAccess(r.ok?'':r.status===403?'Admin role required':'Please sign in as an administrator'))
+            .catch(()=>setAccess('Account service unavailable'));
+    },[]);
+    if (access) return <main className="p-12 text-center">{access} <Link className="underline" href="/login">Sign in</Link></main>;
     return (
         <div className="min-h-screen bg-[#f8fafc]">
             {/* Toolbar */}
@@ -20,15 +29,7 @@ export default function AdminPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <button className="p-3 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-2xl transition-all">
-                        <LayoutDashboard size={22} />
-                    </button>
-                    <button className="p-3 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-2xl transition-all">
-                        <Database size={22} />
-                    </button>
-                    <button className="p-3 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-2xl transition-all">
-                        <Settings size={22} />
-                    </button>
+                    <button onClick={signOut}>Sign out</button>
                 </div>
             </nav>
 
@@ -40,8 +41,8 @@ export default function AdminPage() {
                             <Database size={48} className="mb-6 opacity-80" />
                             <h2 className="text-3xl font-black leading-tight mb-4">Core Dataset Infrastructure</h2>
                             <p className="font-medium opacity-80 leading-relaxed">
-                                Upload and synchronize your healthcare records with the global engine.
-                                Our system uses stream-processing to ensure responsive ingestion.
+                                Upload synthetic records only. Uploads are separate from screening.
+                                Maximum 10 MiB and 50,000 rows.
                             </p>
                         </div>
 
@@ -54,7 +55,7 @@ export default function AdminPage() {
                                 </li>
                                 <li className="flex gap-3">
                                     <span className="text-blue-500">•</span>
-                                    Data is encrypted rest.
+                                    Use unique, nonempty headers.
                                 </li>
                                 <li className="flex gap-3">
                                     <span className="text-blue-500">•</span>

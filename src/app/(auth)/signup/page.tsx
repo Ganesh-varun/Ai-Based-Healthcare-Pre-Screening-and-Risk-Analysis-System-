@@ -1,11 +1,13 @@
 'use client';
 
+import {useAccount} from '@/lib/account';
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Shield, User, Mail, Lock, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 export default function SignupPage() {
+    const {submit,busy,error}=useAccount('signup');
     return (
         <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6">
             <motion.div
@@ -21,13 +23,13 @@ export default function SignupPage() {
                     <p className="text-slate-500 text-sm">Join the protective health network</p>
                 </div>
 
-                <form className="space-y-4">
+                <form onSubmit={submit} className="space-y-4">
                     <div className="space-y-2">
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Full Name</label>
                         <div className="relative">
                             <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
                             <input
-                                type="text"
+                                name="name" required maxLength={100} type="text"
                                 placeholder="John Doe"
                                 className="w-full bg-slate-950 border border-slate-800 rounded-2xl py-4 pl-12 pr-4 text-white placeholder:text-slate-700 focus:ring-2 focus:ring-blue-500 transition-all outline-none"
                             />
@@ -39,7 +41,7 @@ export default function SignupPage() {
                         <div className="relative">
                             <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
                             <input
-                                type="email"
+                                name="email" required type="email"
                                 placeholder="john@example.com"
                                 className="w-full bg-slate-950 border border-slate-800 rounded-2xl py-4 pl-12 pr-4 text-white placeholder:text-slate-700 focus:ring-2 focus:ring-blue-500 transition-all outline-none"
                             />
@@ -51,14 +53,16 @@ export default function SignupPage() {
                         <div className="relative">
                             <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
                             <input
-                                type="password"
+                                name="password" required minLength={12} maxLength={128} type="password"
                                 placeholder="••••••••"
                                 className="w-full bg-slate-950 border border-slate-800 rounded-2xl py-4 pl-12 pr-4 text-white placeholder:text-slate-700 focus:ring-2 focus:ring-blue-500 transition-all outline-none"
                             />
                         </div>
                     </div>
 
-                    <button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20 mt-4">
+                    <p className="text-sm text-slate-300">Demo accounts only. Use a unique password of 12–128 characters.</p>
+                    {error && <p role="alert" className="text-rose-300">{error}</p>}
+                    <button disabled={busy} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20 mt-4">
                         Join Now <ChevronRight size={20} />
                     </button>
                 </form>

@@ -1,5 +1,6 @@
 'use client';
 
+import {headers} from '@/lib/account';
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Database, Calendar, Files, RefreshCcw, Search } from 'lucide-react';
@@ -16,9 +17,9 @@ export const DatasetList = () => {
     const [error, setError] = useState('');
 
     const fetchStats = async () => {
-        setLoading(true);
+
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/dataset/summary`);
+            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/dataset/summary`,{headers:headers()});
 
 if (!response.ok) {
     throw new Error('Failed to fetch dataset summary');
@@ -35,7 +36,9 @@ const data = await response.json();
     };
 
     useEffect(() => {
-        fetchStats();
+        const timer=setTimeout(fetchStats,0);
+        window.addEventListener('uploaded',fetchStats);
+        return ()=>{clearTimeout(timer);window.removeEventListener('uploaded',fetchStats)};
     }, []);
 
     return (
@@ -43,17 +46,17 @@ const data = await response.json();
             <div className="flex items-center justify-between">
                 <div>
                     <h3 className="text-xl font-black text-slate-800">Existing Inventory</h3>
-                    <p className="text-slate-500 text-sm font-medium">Datasets currently active in the engine</p>
+                    <p className="text-slate-500 text-sm font-medium">Stored demo datasets</p>
                 </div>
                 <button
-                    onClick={fetchStats}
+                    onClick={()=>{setLoading(true);fetchStats()}}
                     className="p-3 hover:bg-slate-100 rounded-2xl transition-colors text-slate-400 hover:text-blue-600"
                 >
                     <RefreshCcw size={20} className={loading ? 'animate-spin' : ''} />
                 </button>
             </div>
 
-            {loading ? (
+            {error ? <p role="alert">{error}. Retry or sign in again.</p> : loading ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {[1, 2].map(i => (
                         <div key={i} className="h-32 bg-slate-100 animate-pulse rounded-[32px]" />

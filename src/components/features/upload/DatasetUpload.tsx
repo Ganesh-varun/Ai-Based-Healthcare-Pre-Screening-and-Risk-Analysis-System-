@@ -1,5 +1,6 @@
 'use client';
 
+import {headers} from '@/lib/account';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, FileText, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
@@ -28,14 +29,14 @@ export const DatasetUpload = () => {
 
         try {
             const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/dataset/upload`, {
-                method: 'POST',
+                method: 'POST', headers:headers(),
                 body: formData,
             });
 
             const result = await response.json();
 
             if (response.ok) {
-                setStatus('success');
+                setStatus('success'); window.dispatchEvent(new Event('uploaded'));
                 setStats({ count: result.count, name: result.datasetName });
                 setMessage('Dataset processed and saved to database successfully!');
             } else {
@@ -53,7 +54,7 @@ export const DatasetUpload = () => {
             <div className="space-y-6">
                 <div className="text-center">
                     <h2 className="text-2xl font-black text-slate-800">Dataset Management</h2>
-                    <p className="text-slate-500 text-sm font-medium">Upload .csv files to update the healthcare engine</p>
+                    <p className="text-slate-500 text-sm font-medium">Upload synthetic CSV records only</p>
                 </div>
 
                 <div className="relative group">

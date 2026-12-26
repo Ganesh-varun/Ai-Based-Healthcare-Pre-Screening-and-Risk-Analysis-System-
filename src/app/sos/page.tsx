@@ -106,10 +106,10 @@ export default function SOSPage() {
                         <div className="p-2 bg-red-100 rounded-lg text-red-600">
                             <ShieldAlert size={20} />
                         </div>
-                        <span className="text-xs font-black tracking-[0.2em] text-red-600 uppercase">Emergency Protocol</span>
+                        <span className="text-xs font-black tracking-[0.2em] text-red-600 uppercase">Simulation only • Call local services directly</span>
                     </div>
                     <h1 className="text-6xl font-black text-slate-900 leading-none tracking-tighter">
-                        GET <span className="text-red-600">HELP.</span>
+                        SOS <span className="text-red-600">DEMO.</span>
                     </h1>
                 </motion.div>
 
@@ -134,10 +134,10 @@ export default function SOSPage() {
                                         </div>
                                         <h3 className="text-md font-bold text-slate-800">{situation.title}</h3>
                                     </div>
-                                    <div className="text-[10px] font-black text-slate-300 group-hover:text-blue-500 transition-colors">TAP FOR MORE</div>
+                                    <div className="text-[10px] font-black text-slate-300 group-hover:text-blue-500 transition-colors">REFERENCE</div>
                                 </div>
                                 <div className="space-y-3">
-                                    {situation.steps.slice(0, 3).map((step, sIdx) => (
+                                    {situation.steps.map((step, sIdx) => (
                                         <div key={sIdx} className="flex gap-3">
                                             <div className="w-5 h-5 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
                                                 <span className="text-[10px] font-black text-slate-400">{sIdx + 1}</span>
@@ -191,10 +191,10 @@ export default function SOSPage() {
                                         </div>
                                         <h3 className="text-md font-bold text-slate-800">{situation.title}</h3>
                                     </div>
-                                    <div className="text-[10px] font-black text-slate-300 group-hover:text-blue-500 transition-colors">TAP FOR MORE</div>
+                                    <div className="text-[10px] font-black text-slate-300 group-hover:text-blue-500 transition-colors">REFERENCE</div>
                                 </div>
                                 <div className="space-y-3">
-                                    {situation.steps.slice(0, 3).map((step, sIdx) => (
+                                    {situation.steps.map((step, sIdx) => (
                                         <div key={sIdx} className="flex gap-3">
                                             <div className="w-5 h-5 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
                                                 <span className="text-[10px] font-black text-slate-400">{sIdx + 1}</span>
@@ -220,14 +220,14 @@ export default function SOSPage() {
                         </h2>
                         <div className="flex items-center gap-2 bg-emerald-50 text-emerald-600 px-4 py-1.5 rounded-full text-xs font-bold ring-1 ring-emerald-100">
                             <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                            OFFLINE SYSTEMS ACTIVE
+                            ONLINE MAP
                         </div>
                     </div>
                     <div className="h-[650px] rounded-[40px] overflow-hidden border-8 border-white shadow-2xl relative">
                         <OfflineMap variant="simple" />
                     </div>
                     <p className="text-xs text-slate-400 text-center uppercase tracking-[0.3em] font-black">
-                        High-precision satellite mapping cached locally for emergency response
+                        Online map for reference only
                     </p>
                 </motion.div>
 
@@ -270,7 +270,7 @@ export default function SOSPage() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 bg-red-600 text-white z-[100] flex flex-col p-8 md:p-12 overflow-hidden"
+                        className="fixed inset-0 bg-red-600 text-white z-[3050] flex flex-col p-8 md:p-12 overflow-y-auto"
                     >
                         {/* Dramatic Red Pulse Background */}
                         <motion.div 
@@ -297,11 +297,11 @@ export default function SOSPage() {
                             </div>
 
                             <div className="mt-12 space-y-4">
-                                <h1 className="text-6xl md:text-8xl font-black tracking-tighter leading-[0.9] animate-pulse">
-                                    🚨 EMERGENCY <br /> IN PROGRESS
+                                <h1 className="text-4xl md:text-8xl font-black tracking-tighter leading-[0.9] animate-pulse">
+                                    SOS <br /> SIMULATION
                                 </h1>
                                 <p className="text-lg md:text-xl font-black text-red-100 uppercase tracking-[0.4em] opacity-80">
-                                    SATELLITE LINK ESTABLISHED • LEVEL 1 RESPONSE
+                                    No help has been requested. Call emergency services directly.
                                 </p>
                             </div>
 
@@ -321,14 +321,14 @@ export default function SOSPage() {
                                         <Phone size={18} />
                                         <span className="text-[10px] font-black uppercase tracking-widest">Primary Contact</span>
                                     </div>
-                                    <h3 className="text-4xl font-black tracking-tighter tabular-nums">{callData?.emergencyContact || '+91 XXXX XXXX'}</h3>
+                                    <h3 className="text-2xl sm:text-4xl font-black tracking-tighter tabular-nums">{callData?.emergencyContact || '+91 XXXX XXXX'}</h3>
                                     <div className="flex items-center gap-2">
                                         <motion.div 
                                             animate={{ opacity: [1, 0, 1] }}
                                             className="w-2.5 h-2.5 bg-emerald-400 rounded-full"
                                         />
                                         <span className="font-black text-[10px] uppercase tracking-widest text-emerald-300">
-                                            {familyNotified ? "CONNECTION CONFIRMED" : "CONNECTING..."}
+                                            {familyNotified ? "NO CALL MADE" : "DEMO CONTACT"}
                                         </span>
                                     </div>
                                 </div>
@@ -336,15 +336,15 @@ export default function SOSPage() {
                                 <div className="md:col-span-2 p-8 bg-white/10 rounded-[3rem] border border-white/20 backdrop-blur-2xl space-y-4">
                                     <div className="flex items-center gap-4 text-white/50">
                                         <MapPin size={18} />
-                                        <span className="text-[10px] font-black uppercase tracking-widest">Active Geodata</span>
+                                        <span className="text-[10px] font-black uppercase tracking-widest">Location not shared</span>
                                     </div>
-                                    <p className="text-2xl font-black leading-tight max-w-2xl">{callData?.address || 'CALCULATING ACCURATE LOCATION...'}</p>
+                                    <p className="text-2xl font-black leading-tight max-w-2xl">{callData?.address || 'No location sent'}</p>
                                     <div className="flex items-center gap-4 pt-2">
                                         <div className="flex items-center gap-2 px-4 py-2 bg-black/20 rounded-full border border-white/10">
                                             <Navigation size={14} className="text-white/40" />
-                                            <span className="font-black text-[10px] tabular-nums opacity-60 uppercase">17.3850 N, 78.4867 E</span>
+                                            <span className="font-black text-[10px] tabular-nums opacity-60 uppercase">Demo</span>
                                         </div>
-                                        <span className="text-[10px] font-black text-rose-300 animate-pulse uppercase">GPS Lock: High Precision</span>
+                                        <span className="text-[10px] font-black text-rose-300 animate-pulse uppercase">GPS not shared</span>
                                     </div>
                                 </div>
                             </div>
@@ -365,7 +365,7 @@ export default function SOSPage() {
                                 <div className="text-center md:text-right">
                                     <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 mb-2">Operation Status</p>
                                     <p className="font-black text-sm uppercase tracking-[0.2em] text-red-100">
-                                        {familyNotified ? "SUCCESS • ALERT DISTRIBUTED" : "EXECUTING COMPLIANCE CHECKS..."}
+                                        {familyNotified ? "DEMO COMPLETE • NO ALERT SENT" : "SIMULATION ONLY"}
                                     </p>
                                 </div>
                             </div>

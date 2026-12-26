@@ -29,3 +29,8 @@ body {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(100%); }
 }
+
+/* Keep actions above the floating navigation when scrolling or focusing. */
+html { scroll-padding-bottom: 9rem; }
+body { padding-bottom: 9rem; }
+button, input, textarea, select, a { scroll-margin-block: 1rem; }

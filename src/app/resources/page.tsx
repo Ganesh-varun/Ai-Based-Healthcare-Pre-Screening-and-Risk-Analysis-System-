@@ -28,6 +28,7 @@ export default function EmergencyResourcesLocator() {
 
     // Initial location fetch
     useEffect(() => {
+        if(!navigator.geolocation) {const timer=setTimeout(()=>setIsLocating(false),0);return ()=>clearTimeout(timer)}
         if ("geolocation" in navigator) {
             navigator.geolocation.getCurrentPosition(
                 (position) => {
@@ -41,7 +42,7 @@ export default function EmergencyResourcesLocator() {
                     console.error("Geolocation error:", error);
                     setIsLocating(false);
                 },
-                { enableHighAccuracy: true }
+                { enableHighAccuracy: true, timeout:8000 }
             );
         }
     }, []);
@@ -50,21 +51,22 @@ export default function EmergencyResourcesLocator() {
     useEffect(() => {
         if (!mapCenter) return;
 
+        let current=true;
         const refreshData = async () => {
             setIsFetching(true);
             try {
                 // radius strictly 5000 as per requirement
                 const data = await fetchNearbyResources(mapCenter[0], mapCenter[1], 5000);
-                setResources(data);
+                if(current)setResources(data);
             } catch (error) {
                 console.error("Fetch error:", error);
             } finally {
-                setIsFetching(false);
+                if(current)setIsFetching(false);
             }
         };
 
         const timeoutId = setTimeout(refreshData, 500);
-        return () => clearTimeout(timeoutId);
+        return () => {current=false;clearTimeout(timeoutId)};
     }, [mapCenter]);
 
     const filteredResources = useMemo(() => {
@@ -104,7 +106,7 @@ export default function EmergencyResourcesLocator() {
     }
 
     return (
-        <div className="fixed inset-0 bg-black flex flex-row overflow-hidden">
+        <div className="fixed inset-0 bg-black pb-28 flex flex-col md:flex-row overflow-hidden">
             <div className="flex-1 relative order-2">
                 <OfflineMap
                     center={focusLocation || userCoords || undefined}
@@ -125,8 +127,8 @@ export default function EmergencyResourcesLocator() {
                 )}
             </div>
 
-            <div className="w-[450px] bg-slate-950 border-r border-white/5 flex flex-col z-[2000] relative order-1 shadow-[20px_0_50px_rgba(0,0,0,0.5)]">
-                <div className="p-8 border-b border-white/5 bg-slate-900/40">
+            <div className="w-full h-[33%] md:h-full md:w-[380px] bg-slate-950 border-r border-white/5 flex flex-col z-[2000] relative order-1 shadow-[20px_0_50px_rgba(0,0,0,0.5)]">
+                <div className="p-3 md:p-8 border-b border-white/5 bg-slate-900/40">
                     <div className="flex items-center justify-between mb-8">
                         <Link href="/" className="w-12 h-12 bg-slate-800 rounded-2xl flex items-center justify-center text-slate-400 hover:text-white transition-all border border-white/5">
                             <ArrowLeft size={20} />
@@ -142,7 +144,7 @@ export default function EmergencyResourcesLocator() {
                     </h1>
                     <p className="text-[10px] text-slate-500 font-black uppercase tracking-[0.2em] mt-3 italic flex items-center gap-2">
                         <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                        Live Field Data Active
+                        {userCoords ? 'Map directory' : 'GPS unavailable · search a place'}
                     </p>
                 </div>
 
@@ -177,7 +179,7 @@ export default function EmergencyResourcesLocator() {
                                                 }`}>
                                                 {res.type}
                                             </span>
-                                            <span className="text-[8px] font-bold text-slate-500 uppercase tracking-widest">{res.distance} away</span>
+                                            <span className="text-[8px] font-bold text-slate-500 uppercase tracking-widest">{res.distance} from map center</span>
                                         </div>
                                         <h3 className={`text-sm font-black uppercase tracking-tight leading-tight ${selectedResourceId === res.id ? 'text-white' : 'text-slate-100 group-hover:text-white'}`}>
                                             {res.name}
@@ -205,21 +207,21 @@ export default function EmergencyResourcesLocator() {
                             <div className="w-16 h-16 bg-slate-900 rounded-[2rem] flex items-center justify-center text-slate-700 mx-auto mb-6">
                                 <Search size={24} />
                             </div>
-                            <h4 className="text-white font-black uppercase tracking-tighter">Zero Intel Found</h4>
+                            <h4 className="text-white font-black uppercase tracking-tighter">No listings available</h4>
                             <p className="text-[10px] text-slate-500 font-bold uppercase mt-2 tracking-widest leading-loose">Try adjusting your tactical search filters or panning the satellite grid.</p>
                         </div>
                     )}
                 </div>
 
                 {/* Footer Intelligence Summary */}
-                <div className="p-8 border-t border-white/5 bg-slate-900/60 backdrop-blur-xl">
+                <div className="hidden md:block p-8 border-t border-white/5 bg-slate-900/60 backdrop-blur-xl">
                     <div className="flex items-center gap-4">
                         <div className="p-3 bg-blue-600 rounded-2xl text-white shadow-lg shadow-blue-500/20">
                             <Info size={16} />
                         </div>
                         <div>
                             <p className="text-[10px] font-black text-white uppercase tracking-widest leading-none mb-1">Grid Compliance</p>
-                            <p className="text-[9px] text-slate-500 font-bold uppercase tracking-widest leading-none">Verified via Global Overpass Mirror Network</p>
+                            <p className="text-[9px] text-slate-500 font-bold uppercase tracking-widest leading-none">OpenStreetMap data · Verify availability directly</p>
                         </div>
                     </div>
                 </div>

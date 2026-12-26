@@ -1,3 +1,4 @@
+import {useSignOut} from '@/lib/account';
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, User, Bell, Shield, Database, LogOut, ChevronRight } from 'lucide-react';
@@ -8,11 +9,11 @@ interface SettingsDrawerProps {
 }
 
 export const SettingsDrawer = ({ isOpen, onClose }: SettingsDrawerProps) => {
+    const signOut=useSignOut();
     const menuItems = [
-        { icon: User, label: 'Profile Settings', sub: 'Personal information' },
-        { icon: Bell, label: 'Notifications', sub: 'Emergency alerts & updates' },
-        { icon: Database, label: 'Offline Data', sub: 'Manage cached maps & records' },
-        { icon: Shield, label: 'Privacy & Security', sub: 'Permissions & data safety' },
+        {icon:User,label:'Sign in',sub:'Demo account',href:'/login'},
+        {icon:Database,label:'Datasets',sub:'Administrator access',href:'/admin'},
+        {icon:Shield,label:'Register',sub:'Create a demo account',href:'/signup'},
     ];
 
     return (
@@ -25,7 +26,7 @@ export const SettingsDrawer = ({ isOpen, onClose }: SettingsDrawerProps) => {
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={onClose}
-                        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[150]"
+                        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[3100]"
                     />
 
                     {/* Drawer */}
@@ -34,7 +35,7 @@ export const SettingsDrawer = ({ isOpen, onClose }: SettingsDrawerProps) => {
                         animate={{ x: 0 }}
                         exit={{ x: '100%' }}
                         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                        className="fixed right-0 top-0 bottom-0 w-full max-w-[320px] bg-white z-[200] shadow-2xl flex flex-col"
+                        className="fixed right-0 top-0 bottom-0 w-full max-w-[320px] bg-white z-[3101] shadow-2xl flex flex-col"
                     >
                         <div className="p-8 border-b border-slate-100 flex justify-between items-center">
                             <div>
@@ -52,7 +53,7 @@ export const SettingsDrawer = ({ isOpen, onClose }: SettingsDrawerProps) => {
                         <div className="flex-1 overflow-y-auto py-6 px-4 space-y-2">
                             {menuItems.map((item, i) => (
                                 <motion.button
-                                    key={i}
+                                    key={i} onClick={()=>location.assign(item.href)}
                                     initial={{ x: 20, opacity: 0 }}
                                     animate={{ x: 0, opacity: 1 }}
                                     transition={{ delay: i * 0.05 }}
@@ -71,7 +72,7 @@ export const SettingsDrawer = ({ isOpen, onClose }: SettingsDrawerProps) => {
                         </div>
 
                         <div className="p-6 border-t border-slate-100">
-                            <button className="w-full flex items-center justify-center gap-2 p-4 bg-red-50 text-red-600 rounded-[24px] font-bold hover:bg-red-100 transition-colors active:scale-95">
+                            <button onClick={()=>{onClose();signOut()}} className="w-full flex items-center justify-center gap-2 p-4 bg-red-50 text-red-600 rounded-[24px] font-bold hover:bg-red-100 transition-colors active:scale-95">
                                 <LogOut size={18} />
                                 Sign Out
                             </button>

@@ -23,7 +23,7 @@ export const BottomNav = ({ onSettingsClick }: BottomNavProps) => {
     ];
 
     return (
-        <nav className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur-2xl border border-slate-800/50 px-8 py-4 rounded-full flex gap-10 items-center text-slate-400 shadow-[0_20px_50px_rgba(0,0,0,0.3)] z-[100] max-w-fit pointer-events-auto">
+        <nav className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur-2xl border border-slate-800/50 px-2 sm:px-8 py-4 rounded-full flex gap-1 min-[375px]:gap-3 sm:gap-10 items-center text-slate-400 shadow-[0_20px_50px_rgba(0,0,0,0.3)] z-[3000] w-max max-w-[98vw] pointer-events-auto">
             {tabs.map((tab) => {
                 const isActive = pathname === tab.path;
 
@@ -48,14 +48,14 @@ export const BottomNav = ({ onSettingsClick }: BottomNavProps) => {
 
                 if (tab.isSettings) {
                     return (
-                        <button key={tab.label} onClick={onSettingsClick} suppressHydrationWarning>
+                        <button aria-label={tab.label} key={tab.label} onClick={onSettingsClick} suppressHydrationWarning>
                             {content}
                         </button>
                     );
                 }
 
                 return (
-                    <Link key={tab.path} href={tab.path}>
+                    <Link aria-label={tab.label} key={tab.path} href={tab.path}>
                         {content}
                     </Link>
                 );

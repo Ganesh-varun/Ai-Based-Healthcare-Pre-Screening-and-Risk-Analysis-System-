@@ -578,13 +578,14 @@ const PRECAUTIONS: Record<string, string[]> = {
 // POST /api/risk/analyze
 router.post('/analyze', async (req: Request, res: Response) => {
     try {
-        const { symptoms, ageGroup } = req.body;
+        const { symptoms, ageGroup } = req.body ?? {};
 
-        if (!symptoms || symptoms.length < 3) {
+        if (typeof symptoms !== 'string' || symptoms.trim().length < 5 || symptoms.length>2000 || symptoms.includes('\0') ||
+            (ageGroup !== undefined && !['adult','geriatric','pediatric'].includes(ageGroup))) {
             return res.status(400).json({ error: 'Please describe your symptoms in more detail (min 5 chars)' });
         }
 
-        console.log(`🤖 Intelligence Analysis for [${ageGroup}]: "${symptoms}"`);
+        
         const lowerInput = symptoms.toLowerCase();
 
         // 1. Dataset Search (Full-Text Search) - Optimized for speed
@@ -595,11 +596,15 @@ router.post('/analyze', async (req: Request, res: Response) => {
                 ts_rank(search_vector, websearch_to_tsquery('english', $1)) as rank
             FROM diseases
             WHERE search_vector @@ websearch_to_tsquery('english', $1)
-            ORDER BY rank DESC
+            ORDER BY rank DESC,name,symptoms_text
             LIMIT 10;
         `;
-        const ftsResult = await pool.query(ftsQuery, [symptoms]);
-        const ftsMatches = ftsResult.rows;
+        const ftsResult = await pool.query(ftsQuery, [symptoms]).catch(error=>{
+            // A fresh demo database may not contain the optional disease index.
+            if (error.code !== '42P01') throw error;
+            return null;
+        });
+        const ftsMatches = ftsResult?.rows ?? [];
 
         // 2. Risk Scoring Logic
         let keywordScore = 0;
@@ -614,7 +619,7 @@ router.post('/analyze', async (req: Request, res: Response) => {
             const regex = new RegExp(`\\b${kw}\\b`, 'i');
 
             // Check for exact word or substring
-            if (normalizedInput.includes(kw) || regex.test(normalizedInput)) {
+            if (regex.test(normalizedInput)) {
                 keywordScore += weight;
                 if (!matchedKeywords.includes(keyword)) matchedKeywords.push(keyword);
             }
@@ -649,13 +654,10 @@ router.post('/analyze', async (req: Request, res: Response) => {
             systemicBonus = 4;
         }
 
+        if (!matchedKeywords.length && !ftsMatches.length) return res.status(422).json({error:'No recognized symptoms. No risk estimate available.'});
         const totalScore = keywordScore + datasetBonus + systemicBonus;
 
-        console.log(`📊 Score Breakdown:
-    - Keywords: ${keywordScore} ([${matchedKeywords.join(', ')}])
-    - Dataset: ${datasetBonus.toFixed(1)} (Top: ${topMatchName})
-    - Systemic: ${systemicBonus}
-    - Total: ${totalScore.toFixed(1)}`);
+        
 
         // 3. Final Risk Classification (REBALANCED THRESHOLDS)
         let riskLevel: 'low' | 'moderate' | 'high' | 'emergency' = 'low';
@@ -676,7 +678,7 @@ router.post('/analyze', async (req: Request, res: Response) => {
             else if (riskLevel === 'high') riskLevel = 'emergency';
         }
 
-        console.log(`  Scoring Details: Points=${totalScore.toFixed(1)} | Keywords=[${matchedKeywords.join(', ')}] | Level=${riskLevel.toUpperCase()}`);
+        
 
         // 4. Format Response
         const suspectedConditions: any[] = [];
@@ -686,14 +688,11 @@ router.post('/analyze', async (req: Request, res: Response) => {
             const nameLower = m.name.toLowerCase();
             if (!seenNames.has(nameLower)) {
                 seenNames.add(nameLower);
-                const rankValue = parseFloat(m.rank) || 0;
-                const confValue = Math.min((rankValue * 100) + 40, 99.2);
-
                 suspectedConditions.push({
-                    id: `fts-${m.name}-${Math.random()}`,
+                    id: `fts-${m.name}-${suspectedConditions.length}`,
                     name: m.name,
                     description: m.symptoms_text.substring(0, 160).replace(/\r?\n|\r/g, " ") + '...',
-                    matchConfidence: confValue.toFixed(1) + '%'
+
                 });
             }
         });
@@ -728,7 +727,7 @@ router.post('/analyze', async (req: Request, res: Response) => {
         }
 
         res.json({
-            riskLevel,
+            educationalOnly:true, mode:ftsResult?'rules-and-search':'rules-only', riskLevel,
             pathway: pathwayMap[riskLevel],
             suspectedConditions: suspectedConditions.slice(0, 5),
             suggestions: suggestions.slice(0, 5), // Limit number of symptoms shown
@@ -741,7 +740,7 @@ router.post('/analyze', async (req: Request, res: Response) => {
         });
 
     } catch (error: any) {
-        console.error('❌ Risk Analysis Error:', error);
+        console.error('Analysis unavailable');
         res.status(500).json({ error: 'Failed to analyze symptoms. Please check server connection.' });
     }
 });

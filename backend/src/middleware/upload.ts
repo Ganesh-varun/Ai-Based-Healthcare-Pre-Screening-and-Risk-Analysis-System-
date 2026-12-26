@@ -1,21 +1,8 @@
 import multer from 'multer';
-import path from 'path';
-
-const storage = multer.memoryStorage();
-
-const fileFilter = (req: any, file: any, cb: any) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (ext === '.csv') {
-        cb(null, true);
-    } else {
-        cb(new Error('Only .csv files are allowed'), false);
-    }
-};
 
 export const upload = multer({
-    storage: storage,
-    fileFilter: fileFilter,
-    limits: {
-        fileSize: 10 * 1024 * 1024 // 10MB limit
-    }
+    storage: multer.memoryStorage(),
+    fileFilter: (_req,file,cb) => cb(null, /\.csv$/i.test(file.originalname) &&
+        ['text/csv','application/csv','application/vnd.ms-excel','text/plain','application/octet-stream'].includes(file.mimetype)),
+    limits: { fileSize: 10*1024*1024, files: 1, fields: 1, fieldSize: 512 }
 });

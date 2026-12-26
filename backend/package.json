@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"No test specified\" && exit 0",
+    "test": "npm run build && node --test tests/api.cjs",
     "dev": "ts-node src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js"
@@ -16,9 +16,12 @@
   "dependencies": {
     "@types/pg": "^8.16.0",
     "cors": "^2.8.6",
+    "csv-parse": "^7.0.3",
     "csv-parser": "^3.2.0",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
     "multer": "^2.0.2",
     "pg": "^8.18.0"
   },

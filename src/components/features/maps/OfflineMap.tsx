@@ -36,11 +36,11 @@ const MARKER_CONFIGS: Record<string, { bg: string, icon: string }> = {
     'Ambulance': { bg: 'bg-red-600', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10 10H6M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>' },
     'Pharmacy': { bg: 'bg-emerald-600', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 8v8M8 12h8"/><circle cx="12" cy="12" r="10"/></svg>' },
     'Blood Bank': { bg: 'bg-rose-600', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' },
-    'Oxygen': { bg: 'bg-cyan-600', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>' },
+    'Clinic': { bg: 'bg-cyan-600', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>' },
     'Default': { bg: 'bg-slate-700', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>' }
 };
 
-const MapController = ({ center }: { center: [number, number] | null, zoom: number }) => {
+const MapController = ({ center, zoom }: { center: [number, number] | null, zoom: number }) => {
     const map = useMap();
 
     useEffect(() => {
@@ -50,13 +50,13 @@ const MapController = ({ center }: { center: [number, number] | null, zoom: numb
             try {
                 // Ensure dimensions are stable
                 map.invalidateSize();
-                map.setView(center, 13, {
+                map.setView(center, zoom, {
                     animate: true,
                     duration: 0.5
                 });
             } catch (e) {
                 console.warn("Retrying view stabilization...");
-                setTimeout(() => map.setView(center, 13), 200);
+                setTimeout(() => map.setView(center, zoom), 200);
             }
         };
 
@@ -65,7 +65,7 @@ const MapController = ({ center }: { center: [number, number] | null, zoom: numb
             const timer = setTimeout(executeSetView, 100);
             return () => clearTimeout(timer);
         });
-    }, [center, map]);
+    }, [center, map, zoom]);
 
     return null;
 };
@@ -103,27 +103,23 @@ export const OfflineMap = ({
     variant?: 'default' | 'simple';
     selectedMarkerId?: string | null;
 }) => {
-    const [viewPosition, setViewPosition] = useState<[number, number] | null>(center || null);
-    const [currentZoom, setCurrentZoom] = useState(13);
+    const [viewPosition, setViewPosition] = useState<[number, number] | null>(center || [20.59,78.96]);
+    const [currentZoom, setCurrentZoom] = useState(center ? 13 : 5);
     const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
     const [localSearchInput, setLocalSearchInput] = useState(searchQuery);
 
-    useEffect(() => {
-        if (center) {
-            setViewPosition(center);
-        }
-    }, [center]);
-
-    useEffect(() => {
-        setLocalSearchInput(searchQuery);
-    }, [searchQuery]);
+    const [lastCenter,setLastCenter]=useState(center);
+    if (center!==lastCenter){
+        setLastCenter(center);
+        if(center){setCurrentZoom(13);setViewPosition(center)}
+    }
 
     useEffect(() => {
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition((pos) => {
                 const loc: [number, number] = [pos.coords.latitude, pos.coords.longitude];
                 setUserLocation(loc);
-                if (!center) setViewPosition(loc);
+                if (!center) {setCurrentZoom(13);setViewPosition(loc);}
             }, undefined, { enableHighAccuracy: true });
         }
     }, []);
@@ -146,7 +142,7 @@ export const OfflineMap = ({
                     const lon = parseFloat(data[0].lon);
 
                     // Precise positioning as per requirement
-                    setViewPosition([lat, lon]);
+                    setCurrentZoom(13);setViewPosition([lat, lon]); onSearch?.('');
 
                     // Reload tactical resources
                     if (onViewChange) {
@@ -172,7 +168,7 @@ export const OfflineMap = ({
 
     return (
         <div className={`w-full h-full relative overflow-hidden font-sans ${variant === 'simple' ? 'bg-white' : 'bg-slate-950'}`}>
-            <div className="absolute top-8 left-8 right-8 z-[1000] pointer-events-none flex flex-col gap-6">
+            <div className="absolute top-3 left-3 right-3 sm:top-8 sm:left-8 sm:right-8 z-[1000] pointer-events-none flex flex-col gap-6">
                 <div className="flex items-center gap-4 w-full">
                     {variant === 'default' && (
                         <div className="pointer-events-auto bg-slate-900/90 backdrop-blur-xl border border-white/5 p-2 pr-6 rounded-[2rem] shadow-2xl flex items-center gap-4">
@@ -186,7 +182,7 @@ export const OfflineMap = ({
                         </div>
                     )}
 
-                    <div className={`pointer-events-auto flex-1 max-w-2xl backdrop-blur-xl border p-2 rounded-[2rem] shadow-2xl flex items-center gap-3 transition-all ${variant === 'simple' ? 'bg-white/90 border-slate-200' : 'bg-slate-900/90 border-white/5'}`}>
+                    <div className={`pointer-events-auto flex-1 min-w-0 max-w-2xl backdrop-blur-xl border p-2 rounded-[2rem] shadow-2xl flex items-center gap-3 transition-all ${variant === 'simple' ? 'bg-white/90 border-slate-200' : 'bg-slate-900/90 border-white/5'}`}>
                         <button onClick={handleSearchClick} className="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-lg hover:scale-105 transition-all">
                             <Search size={22} />
                         </button>
@@ -196,7 +192,7 @@ export const OfflineMap = ({
                             value={localSearchInput}
                             onChange={(e) => setLocalSearchInput(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
-                            className={`flex-1 bg-transparent border-none outline-none font-bold text-sm px-2 ${variant === 'simple' ? 'text-slate-900' : 'text-white'}`}
+                            className={`flex-1 min-w-0 bg-transparent border-none outline-none font-bold text-sm px-2 ${variant === 'simple' ? 'text-slate-900' : 'text-white'}`}
                         />
                         {localSearchInput && (
                             <button onClick={() => { setLocalSearchInput(''); if (onSearch) onSearch(''); }} className="p-2 text-slate-500 hover:text-white">
@@ -217,7 +213,7 @@ export const OfflineMap = ({
 
                 {variant === 'default' && (
                     <div className="flex gap-2 pointer-events-auto overflow-x-auto no-scrollbar pb-2 max-w-full px-1">
-                        {['All', 'Hospital', 'Ambulance', 'Pharmacy', 'Blood Bank', 'Oxygen'].map((category) => (
+                        {['All', 'Hospital', 'Ambulance', 'Pharmacy', 'Blood Bank', 'Clinic'].map((category) => (
                             <button
                                 key={category}
                                 onClick={() => onCategoryChange && onCategoryChange(category)}
@@ -274,8 +270,8 @@ export const OfflineMap = ({
                                             <p className="text-[11px] font-bold leading-relaxed">{marker.address}</p>
                                         </div>
                                         <div className="grid grid-cols-2 gap-3">
-                                            <button className="bg-red-600 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase tracking-widest text-center">Contact</button>
-                                            <button className="bg-slate-950 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2"><NavIcon size={14} className="text-blue-500" /> Route</button>
+                                            <span className="break-all bg-red-600 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase tracking-widest text-center">{marker.phone || "No phone listed"}</span>
+                                            <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${marker.lat},${marker.lon}`} className="bg-slate-950 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2"><NavIcon size={14} className="text-blue-500" /> Route</a>
                                         </div>
                                     </div>
                                 </Popup>

@@ -13,8 +13,6 @@ export const SOSButton: React.FC<SOSButtonProps> = ({ onTrigger }) => {
     const [status, setStatus] = useState<'idle' | 'executing' | 'success'>('idle');
     const [sosMessages, setSosMessages] = useState<{ id: string, text: string }[]>([]);
     const [alarmActive, setAlarmActive] = useState(false);
-    const alarmRef = useRef<HTMLAudioElement | null>(null);
-
     const addMessage = (text: string) => {
         setSosMessages(prev => [...prev, { id: `${Date.now()}-${Math.random()}`, text }]);
     };
@@ -33,124 +31,27 @@ export const SOSButton: React.FC<SOSButtonProps> = ({ onTrigger }) => {
         setHoldProgress(0);
     }, [status]);
 
-    useEffect(() => {
-        let interval: NodeJS.Timeout;
-        if (isActivating && holdProgress < 100) {
-            interval = setInterval(() => {
-                setHoldProgress((prev: number) => {
-                    if (prev >= 100) {
-                        clearInterval(interval);
-                        executeSOSRoutine();
-                        return 100;
-                    }
-                    const speed = 2.5 + (prev / 20);
-                    return Math.min(prev + speed, 100);
-                });
-            }, 30);
-        }
-        return () => clearInterval(interval);
-    }, [isActivating]);
-
-    const executeSOSRoutine = async () => {
+    function executeSOSRoutine(){
         setIsActivating(false);
-        setStatus('executing');
-        setAlarmActive(true);
-        
-        // Load and play alert sound from /sounds/alert.mp3
-        if (!alarmRef.current) {
-            alarmRef.current = new Audio('/sounds/alert.mp3');
-            alarmRef.current.loop = true;
-            
-            // Fallback to Pixabay alert if file doesn't exist yet
-            alarmRef.current.onerror = () => {
-                console.log("Using fallback alert sound - please add your alert.mp3 to public/sounds/");
-                if (alarmRef.current) alarmRef.current.src = 'https://cdn.pixabay.com/audio/2022/03/10/audio_55a151b72b.mp3';
-                alarmRef.current?.play().catch(e => console.log("Audio play blocked"));
-            };
-        }
-        alarmRef.current.play().catch(e => console.log("Audio play blocked by browser. Interaction required."));
+        setHoldProgress(0);
+        const last = sessionStorage.getItem('demoContact');
+        onTrigger?.({emergencyContact:last ? '••••••'+last : 'No demo contact'});
+        addMessage('Simulation only. No alert sent.');
+    }
 
-        // Step 1: Record SOS Signal in DB (Express API Simulation)
-        addMessage("Initiating emergency protocol...");
-        try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/sos/send`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    device_id: window.navigator.userAgent,
-                    status: 'active'
-                }),
-            });
-            if (!response.ok) {
-    throw new Error('Failed to record SOS signal');
-}
-
-console.log("Database: Signal logged successfully.");
-        } catch (e) {
-            console.error("Failed to record SOS signal.");
-addMessage("SOS signal could not be recorded.");        
-        }
-
-        // Step 2: Simulated SOS Notification Flow (Dynamic Emergency Contact)
-        const patientDataStr = localStorage.getItem("patientData");
-        const patientData = patientDataStr ? JSON.parse(patientDataStr) : null;
-        
-        if (onTrigger) onTrigger(patientData);
-        
-        setTimeout(() => addMessage("Calling emergency contact..."), 1000);
-
-
-        try {
-            // Trigger Simulation API
-            const res = await fetch('/api/sos-call', { 
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(patientData)
-            });
-            const data = await res.json();
-            
-            if (data.success) {
-                console.log("Simulation API Result:", data);
-                
-                // Sequential Simulation Timeline
-                setTimeout(() => {
-                    addMessage("Sending location...");
-                }, 2500);
-
-                setTimeout(() => {
-                    addMessage("Family notified...");
-                }, 4000);
-
-                setTimeout(() => {
-                    addMessage("Emergency services alerted...");
-                }, 5500);
-
-                setTimeout(() => {
-                    addMessage("All systems reporting success");
-                    setStatus('success');
-                    setAlarmActive(false);
-                    if (alarmRef.current) {
-                        alarmRef.current.pause();
-                        alarmRef.current.currentTime = 0;
-                    }
-                }, 7500);
-
-            } else {
-                throw new Error("Simulation failure");
+    useEffect(() => {
+        if (!isActivating) return;
+        let progress=0;
+        const interval=setInterval(()=>{
+            progress=Math.min(100,progress+2.5+progress/20);
+            setHoldProgress(progress);
+            if(progress===100){
+                clearInterval(interval);
+                executeSOSRoutine();
             }
-        } catch (err) {
-            console.error("SOS Trigger Simulation failure:", err);
-            // Even if API fails, continue simulation for demo purposes
-            setTimeout(() => {
-                addMessage("Backup emergency protocols active");
-                setStatus('success');
-                setAlarmActive(false);
-                if (alarmRef.current) alarmRef.current.pause();
-            }, 3000);
-        }
-    };
-
-
+        },30);
+        return ()=>clearInterval(interval);
+    },[isActivating]);
 
     return (
         <motion.div 
@@ -165,9 +66,9 @@ addMessage("SOS signal could not be recorded.");
 
             <div className="text-center space-y-2 relative z-10">
                 <h2 className={`text-3xl font-black tracking-tight ${alarmActive ? 'text-red-600' : 'text-slate-900'}`}>
-                    {alarmActive ? 'SOS ACTIVE' : 'SOS SIGNAL'}
+                    {alarmActive ? 'SOS ACTIVE' : 'SOS DEMO'}
                 </h2>
-                <p className="text-slate-500 font-medium">Professional emergency response</p>
+                <p className="text-slate-500 font-medium">Practice only. For real emergencies call local services directly.</p>
             </div>
 
             <div className="relative w-64 h-64 flex items-center justify-center">
@@ -207,7 +108,8 @@ addMessage("SOS signal could not be recorded.");
                 </svg>
 
                 <motion.button
-                    onMouseDown={handleStart} onMouseUp={handleEnd} onMouseLeave={handleEnd} onTouchStart={handleStart} onTouchEnd={handleEnd}
+                    onKeyDown={e=>{if(e.key===' ')handleStart()}} onKeyUp={handleEnd} onBlur={handleEnd}
+                    onMouseDown={handleStart} onMouseUp={handleEnd} onMouseLeave={handleEnd} onTouchStart={handleStart} onTouchEnd={handleEnd} onTouchCancel={handleEnd}
                     className={`relative z-10 w-48 h-48 rounded-full flex flex-col items-center justify-center gap-2 shadow-3xl transition-all duration-300 ${
                         status === 'success' ? 'bg-emerald-500' :
                         alarmActive ? 'bg-red-600 animate-pulse' :
@@ -246,7 +148,7 @@ addMessage("SOS signal could not be recorded.");
                     ))}
                     {status === 'idle' && !isActivating && (
                         <motion.p key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-slate-400 text-[10px] font-black uppercase tracking-widest">
-                            Release to cancel secure trigger
+                            Release to cancel simulation
                         </motion.p>
                     )}
                 </AnimatePresence>

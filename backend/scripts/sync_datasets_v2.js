@@ -1,3 +1,7 @@
+// Legacy rebuilds replace tables. Never run as part of deployment.
+if (process.env.ALLOW_LOCAL_REBUILD !== 'yes' || !['localhost','127.0.0.1'].includes(process.env.DB_HOST)) {
+    throw new Error('Rebuild disabled. Requires an explicitly selected local disposable database.');
+}
 const { Pool } = require('pg');
 const fs = require('fs');
 const path = require('path');

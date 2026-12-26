@@ -16,7 +16,7 @@ export default function TriagePage() {
                 <div className="relative">
                     <div className="absolute -top-4 -right-2 text-blue-500/20"><Sparkles size={64} /></div>
                     <h1 className="text-4xl font-black text-slate-900 leading-none">SMART <span className="text-blue-600 underline">TRIAGE</span></h1>
-                    <p className="text-slate-500 font-medium mt-2">AI-assisted clinical risk scoring engine.</p>
+                    <p className="text-slate-500 font-medium mt-2">Educational keyword scoring only. Use dummy data. This cannot diagnose illness.</p>
                 </div>
 
                 <TriageForm />
@@ -25,7 +25,7 @@ export default function TriagePage() {
                     <h3 className="text-xl font-bold mb-2">Rule-Based Analysis</h3>
                     <p className="text-blue-100 text-sm leading-relaxed">
                         Our analysis uses weighted scoring based on age and symptom severity.
-                        Pediatric and Geriatric cases receive higher risk multipliers to ensure safety.
+                        The demo increases the score category for selected age groups. It has not been clinically validated.
                     </p>
                 </div>
             </div>

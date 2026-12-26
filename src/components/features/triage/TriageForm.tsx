@@ -25,12 +25,10 @@ export const TriageForm = () => {
     const [isListening, setIsListening] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
     const [isDetectingLocation, setIsDetectingLocation] = useState(false);
-    const [mounted, setMounted] = useState(false);
+
     const router = useRouter();
 
-    useEffect(() => {
-        setMounted(true);
-    }, []);
+
 
     const handleVoiceInput = () => {
         const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -119,7 +117,7 @@ export const TriageForm = () => {
     const ageGroup: AgeGroup = currentAge < 14 ? 'pediatric' : currentAge <= 50 ? 'adult' : 'geriatric';
 
     const isStep1Valid = patientData.name.trim() !== '' &&
-        patientData.dob !== '' &&
+        patientData.dob !== '' && currentAge>=0 && currentAge<=120 &&
         patientData.address.trim() !== '' &&
         /^\d{10}$/.test(patientData.mobile) &&
         /^\d{10}$/.test(patientData.emergencyContact);
@@ -141,31 +139,15 @@ export const TriageForm = () => {
             if (contentType && contentType.indexOf("application/json") !== -1) {
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.error || 'Failed to analyze');
-                console.log('API Result:', data);
+                
                 const finalResult = { ...data, patientInfo: patientData };
                 setResult(finalResult);
-                
-                // Save emergency details for SOS page
-                if (data.riskLevel === 'emergency') {
-                    localStorage.setItem('patientData', JSON.stringify({
-                        name: patientData.name,
-                        dob: patientData.dob,
-                        mobile: patientData.mobile,
-                        address: patientData.address,
-                        emergencyContact: patientData.emergencyContact,
-                        medicalHistory: patientData.history,
-                        riskLevel: data.riskLevel,
-                        pathway: data.pathway || 'IMMEDIATE_EMERGENCY_CARE',
-                        timestamp: new Date().toISOString()
-                    }));
-                }
-
                 
                 setShowSuggestions(false); // Reset for new result
                 setStep(3);
             } else {
-                const text = await response.text();
-                console.error('Invalid response format:', text);
+                
+                
                 throw new Error(`Server error: ${response.status} ${response.statusText}. The server returned non-JSON data.`);
             }
         } catch (error: any) {
@@ -215,7 +197,7 @@ export const TriageForm = () => {
         );
     };
 
-    if (!mounted) return null;
+    
 
     return (
         <div className="max-w-3xl mx-auto bg-white rounded-[4rem] shadow-2xl p-10 border border-slate-100 overflow-hidden relative">
@@ -334,16 +316,7 @@ export const TriageForm = () => {
                                 whileTap={isStep1Valid ? { scale: 0.98 } : {}}
                                 disabled={!isStep1Valid}
                                 onClick={() => {
-                                    // Eagerly save details for SOS page availability
-                                    localStorage.setItem('patientData', JSON.stringify({
-                                        name: patientData.name,
-                                        dob: patientData.dob,
-                                        mobile: patientData.mobile,
-                                        emergencyContact: patientData.emergencyContact,
-                                        address: patientData.address,
-                                        medicalHistory: patientData.history,
-                                        timestamp: new Date().toISOString()
-                                    }));
+                                    sessionStorage.setItem('demoContact',patientData.emergencyContact.slice(-4));
                                     setStep(2);
                                 }}
                                 className="w-full bg-slate-900 text-white py-6 rounded-[2rem] font-black flex items-center justify-center gap-2 hover:bg-slate-800 transition-all shadow-xl shadow-slate-200 disabled:opacity-30 disabled:shadow-none pointer-events-auto cursor-pointer"
@@ -463,7 +436,7 @@ export const TriageForm = () => {
                                 transition={{ delay: 0.2 }}
                                 className="text-4xl font-black uppercase tracking-tighter text-slate-900"
                             >
-                                {result.riskLevel} Risk
+                                Demo • {result.riskLevel} Risk
                             </motion.h3>
                             <motion.p
                                 initial={{ opacity: 0 }}
@@ -471,7 +444,7 @@ export const TriageForm = () => {
                                 transition={{ delay: 0.3 }}
                                 className="text-slate-400 font-black tracking-widest uppercase text-xs"
                             >
-                                {result.pathway}
+                                Example pathway • {String(result.pathway).replaceAll("_"," ")}
                             </motion.p>
                         </div>
 
@@ -501,12 +474,12 @@ export const TriageForm = () => {
                                 <div className="p-4 bg-red-50 rounded-2xl border border-red-100 mt-4 space-y-3">
                                     {patientData.address && (
                                         <p className="text-red-700 text-[11px] font-black leading-relaxed uppercase tracking-tight">
-                                            📍 Emergency dispatch set for: {patientData.address}
+                                            📍 Demo address: {patientData.address}
                                         </p>
                                     )}
                                     {patientData.history && (
                                         <p className="text-red-700 text-xs font-bold leading-relaxed italic">
-                                            Medical history logged: &quot;{patientData.history}&quot;. This data is being shared with the emergency response team for precise medication.
+                                            No details have been sent to responders. For emergencies call local services immediately.
                                         </p>
                                     )}
                                 </div>
@@ -518,7 +491,7 @@ export const TriageForm = () => {
                                         initial={{ opacity: 0 }}
                                         animate={{ opacity: 1 }}
                                         exit={{ opacity: 0 }}
-                                        className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md"
+                                        className="fixed inset-0 z-[3050] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md"
                                         onClick={() => setShowSuggestions(false)}
                                     >
                                         <motion.div
@@ -638,17 +611,17 @@ export const TriageForm = () => {
                                 >
                                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] pointer-events-none" />
                                     <div className="flex items-center gap-3 text-2xl">
-                                        ACTIVATE EMERGENCY SOS
+                                        OPEN SOS DEMO
                                         <ShieldAlert size={32} className="animate-bounce" />
                                     </div>
                                     <div className="flex items-center gap-1 text-[10px] opacity-80 uppercase tracking-widest font-bold">
                                         <Zap size={10} className="fill-current" />
-                                        Redirect to Immediate Response Team
+                                        Simulation only • no dispatch
                                     </div>
                                 </motion.button>
                             )}
                             <button
-                                onClick={() => setStep(1)}
+                                onClick={()=>{sessionStorage.removeItem('demoContact');setResult(null);setManualSymptoms('');setPatientData({name:'',dob:'',mobile:'',address:'',history:'',emergencyContact:''});setStep(1)}}
                                 className="text-slate-400 font-bold hover:text-slate-900 transition-colors uppercase tracking-widest text-[10px]"
                             >
                                 Start New Analysis

@@ -42,7 +42,7 @@ export default function Home() {
 
           <motion.h1
             variants={{ hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0 } }}
-            className="text-6xl md:text-8xl font-black tracking-tighter leading-none"
+            className="text-5xl md:text-8xl font-black tracking-tighter leading-none"
           >
             Health<span className="text-blue-500 text-shadow-glow">Guard</span>
           </motion.h1>
@@ -51,7 +51,7 @@ export default function Home() {
             variants={{ hidden: { opacity: 0 }, visible: { opacity: 1 } }}
             className="text-slate-400 max-w-lg mx-auto text-lg leading-relaxed font-medium"
           >
-            Advanced medical triage and emergency SOS that works even in the most remote areas without internet.
+            Explore symptom screening, hospital directories and an emergency simulation. Use dummy data only.
           </motion.p>
         </motion.div>
       </div>
@@ -81,7 +81,7 @@ export default function Home() {
             <div className="absolute top-0 right-0 w-48 h-48 bg-red-500/10 blur-3xl group-hover:bg-red-500/30 transition-all duration-500" />
             <AlertCircle className="text-red-500 mb-6 group-hover:rotate-12 transition-transform" size={56} />
             <h2 className="text-4xl font-black mb-3">Emergency SOS</h2>
-            <p className="text-red-200/40 text-sm font-bold leading-relaxed">One-tap beacon with offline location capture and medical guidance.</p>
+            <p className="text-red-200/40 text-sm font-bold leading-relaxed">Practice only. Call local emergency services directly for help.</p>
             <div className="mt-8 inline-flex items-center text-red-500 font-black gap-2 text-sm tracking-widest uppercase">
               Activate Beacon <Navigation size={18} />
             </div>
@@ -112,11 +112,11 @@ export default function Home() {
         whileInView={{ opacity: 1 }}
         className="bg-slate-900/40 backdrop-blur-md border-t border-slate-800/50 py-16"
       >
-        <div className="max-w-4xl mx-auto px-6 grid grid-cols-3 gap-12 text-center">
+        <div className="max-w-4xl mx-auto px-6 grid grid-cols-3 gap-3 sm:gap-12 text-center">
           {[
-            { label: 'OFFLINE', val: '100%', sub: 'No Data Needed' },
-            { label: 'GPS', val: 'READ', sub: 'Satellite Link' },
-            { label: 'SYNC', val: 'AUTO', sub: 'p2p Mesh' },
+            { label: 'ACCESS', val: 'Web', sub: 'Internet required' },
+            { label: 'MAPS', val: 'GPS', sub: 'Optional location' },
+            { label: 'SOS', val: 'Demo', sub: 'No dispatch' },
           ].map((stat, i) => (
             <motion.div
               key={stat.label}
@@ -125,7 +125,7 @@ export default function Home() {
               transition={{ delay: i * 0.1 }}
             >
               <p className="text-xs font-black text-slate-500 tracking-[0.2em] mb-1">{stat.label}</p>
-              <p className="text-4xl font-black text-white leading-none">{stat.val}</p>
+              <p className="text-2xl sm:text-4xl font-black text-white leading-none">{stat.val}</p>
               <p className="text-[10px] text-blue-500/60 font-bold mt-2 tracking-widest uppercase">{stat.sub}</p>
             </motion.div>
           ))}

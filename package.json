@@ -9,17 +9,15 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "axios": "^1.13.6",
+    "@fontsource-variable/inter": "^6.0.0",
     "clsx": "^2.1.1",
     "framer-motion": "^12.29.0",
     "idb": "^8.0.3",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.562.0",
-    "next": "16.1.4",
-    "next-pwa": "^5.6.0",
-    "pg": "^8.18.0",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-leaflet": "^5.0.0",
     "tailwind-merge": "^3.4.0"
   },
@@ -32,7 +30,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "es-abstract": "^1.24.2",
     "eslint": "^9",
-    "eslint-config-next": "16.1.4",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5.9.3"
   }

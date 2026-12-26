@@ -1,11 +1,13 @@
 'use client';
 
+import {useAccount} from '@/lib/account';
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Shield, Mail, Lock, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 export default function LoginPage() {
+    const {submit,busy,error}=useAccount('login');
     return (
         <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6">
             <motion.div
@@ -21,13 +23,13 @@ export default function LoginPage() {
                     <p className="text-slate-500 text-sm">Secure access to your health dashboard</p>
                 </div>
 
-                <form className="space-y-4">
+                <form onSubmit={submit} className="space-y-4">
                     <div className="space-y-2">
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Email</label>
                         <div className="relative">
                             <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
                             <input
-                                type="email"
+                                name="email" required type="email"
                                 placeholder="doctor@healthguard.ai"
                                 className="w-full bg-slate-950 border border-slate-800 rounded-2xl py-4 pl-12 pr-4 text-white placeholder:text-slate-700 focus:ring-2 focus:ring-blue-500 transition-all outline-none"
                             />
@@ -39,14 +41,16 @@ export default function LoginPage() {
                         <div className="relative">
                             <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
                             <input
-                                type="password"
+                                name="password" required minLength={12} maxLength={128} type="password"
                                 placeholder="••••••••"
                                 className="w-full bg-slate-950 border border-slate-800 rounded-2xl py-4 pl-12 pr-4 text-white placeholder:text-slate-700 focus:ring-2 focus:ring-blue-500 transition-all outline-none"
                             />
                         </div>
                     </div>
 
-                    <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-500/20 mt-4">
+                    <p className="text-sm text-slate-300">Demo accounts only. Use a unique password of 12–128 characters.</p>
+                    {error && <p role="alert" className="text-rose-300">{error}</p>}
+                    <button disabled={busy} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-500/20 mt-4">
                         Sign In <ChevronRight size={20} />
                     </button>
                 </form>
