@@ -18,8 +18,7 @@ export interface CSVHospital {
 }
 
 let cachedHospitals: CSVHospital[] = [];
-const CSV_PATH = 'd:\\Final Year Project\\hospital_directory.csv';
-
+const CSV_PATH = path.resolve(__dirname, '../../data/hospital_directory.csv');
 export async function loadHospitalsFromCSV(): Promise<CSVHospital[]> {
     if (cachedHospitals.length > 0) return cachedHospitals;
 

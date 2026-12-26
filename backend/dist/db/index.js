@@ -8,11 +8,8 @@ const dotenv_1 = __importDefault(require("dotenv"));
 const path_1 = __importDefault(require("path"));
 dotenv_1.default.config({ path: path_1.default.resolve(process.cwd(), '.env') });
 const pool = new pg_1.Pool({
-    user: process.env.DB_USER || 'postgres',
-    password: process.env.DB_PASSWORD || 'postgres',
-    host: process.env.DB_HOST || 'localhost',
-    port: parseInt(process.env.DB_PORT || '5432'),
-    database: process.env.DB_NAME || 'healthcare',
+    connectionString: process.env.DATABASE_URL,
+    connectionTimeoutMillis: 15000,
 });
 // Test connection
 pool.query('SELECT NOW()', (err, res) => {

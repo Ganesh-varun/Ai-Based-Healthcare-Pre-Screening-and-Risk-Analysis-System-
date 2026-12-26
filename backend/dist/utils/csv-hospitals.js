@@ -6,9 +6,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.loadHospitalsFromCSV = loadHospitalsFromCSV;
 exports.searchHospitalsCSV = searchHospitalsCSV;
 const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
 const readline_1 = __importDefault(require("readline"));
 let cachedHospitals = [];
-const CSV_PATH = 'd:\\Final Year Project\\hospital_directory.csv';
+const CSV_PATH = path_1.default.resolve(__dirname, '../../data/hospital_directory.csv');
 async function loadHospitalsFromCSV() {
     if (cachedHospitals.length > 0)
         return cachedHospitals;
