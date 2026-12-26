@@ -26,7 +26,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { getHospitalById, generateSpecialists } from '@/lib/healthcare-factory';
 import { Hospital, Doctor } from '@/data/hospitals-data';
 
-const API_BASE = 'http://127.0.0.1:5000/api';
+const API_BASE = `${process.env.NEXT_PUBLIC_API_URL}/api`;
 
 type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'DECLINED';
 
@@ -64,7 +64,12 @@ export default function HospitalAppointmentPage() {
                 const fetchHospital = async () => {
                     try {
                         const res = await fetch(`${API_BASE}/hospitals/${params.id}`);
-                        const h = await res.json();
+
+if (!res.ok) {
+    throw new Error('Failed to fetch hospital details');
+}
+
+const h = await res.json();
                         if (h && !h.error) {
                             const mapped: Hospital = {
                                 id: h._id,

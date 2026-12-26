@@ -8,7 +8,7 @@ import { INDIA_LOCATIONS } from '@/data/india-locations';
 import { HOSPITALS_DATA, Hospital } from '@/data/hospitals-data';
 import { useDebounce } from '@/lib/hooks';
 
-const API_BASE = 'http://127.0.0.1:5000/api';
+const API_BASE = `${process.env.NEXT_PUBLIC_API_URL}/api`;
 
 const CATEGORIES = [
     { id: 'all', name: 'All Services', icon: '🏥' },
@@ -164,8 +164,13 @@ export default function AppointmentsPage() {
         setMounted(true);
         const fetchLocations = async () => {
             try {
-                const res = await fetch(`${API_BASE}/hospitals/locations`);
-                const data = await res.json();
+               const res = await fetch(`${API_BASE}/hospitals/locations`);
+
+if (!res.ok) {
+    throw new Error('Failed to fetch hospital locations');
+}
+
+const data = await res.json();
                 if (data && !data.error && Object.keys(data).length > 0) {
                     setLocations(data);
                 }
@@ -188,7 +193,12 @@ export default function AppointmentsPage() {
                 limit: '50' // Reduced limit for better performance
             });
             const res = await fetch(`${API_BASE}/hospitals/search?${params.toString()}`);
-            const data = await res.json();
+
+if (!res.ok) {
+    throw new Error('Failed to fetch hospitals');
+}
+
+const data = await res.json();
 
             if (!data.hospitals) {
                 console.warn('No hospitals found in API response:', data);

@@ -73,7 +73,7 @@ export const SOSButton: React.FC<SOSButtonProps> = ({ onTrigger }) => {
         // Step 1: Record SOS Signal in DB (Express API Simulation)
         addMessage("Initiating emergency protocol...");
         try {
-            await fetch('http://127.0.0.1:5000/api/sos/send', {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/sos/send`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -81,9 +81,14 @@ export const SOSButton: React.FC<SOSButtonProps> = ({ onTrigger }) => {
                     status: 'active'
                 }),
             });
-            console.log("Database: Signal logged successfully.");
+            if (!response.ok) {
+    throw new Error('Failed to record SOS signal');
+}
+
+console.log("Database: Signal logged successfully.");
         } catch (e) {
-            console.warn("Database: Local logging active.");
+            console.error("Failed to record SOS signal.");
+addMessage("SOS signal could not be recorded.");        
         }
 
         // Step 2: Simulated SOS Notification Flow (Dynamic Emergency Contact)

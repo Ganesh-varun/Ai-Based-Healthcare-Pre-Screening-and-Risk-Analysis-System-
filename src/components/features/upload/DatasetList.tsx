@@ -18,8 +18,13 @@ export const DatasetList = () => {
     const fetchStats = async () => {
         setLoading(true);
         try {
-            const response = await fetch('http://127.0.0.1:5000/api/dataset/summary');
-            const data = await response.json();
+            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/dataset/summary`);
+
+if (!response.ok) {
+    throw new Error('Failed to fetch dataset summary');
+}
+
+const data = await response.json();
             setStats(data);
             setError('');
         } catch (err) {

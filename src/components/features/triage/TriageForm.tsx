@@ -127,8 +127,8 @@ export const TriageForm = () => {
     const handleCalculate = async () => {
         setIsAnalyzing(true);
         try {
-            console.log('Sending analysis request to localhost:5000...');
-            const response = await fetch('http://localhost:5000/api/risk/analyze', {
+            console.log('Sending analysis request to backend...');
+            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/risk/analyze`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -171,7 +171,7 @@ export const TriageForm = () => {
         } catch (error: any) {
             console.error('Analysis failed Detail:', error);
             if (error.name === 'TypeError' && error.message === 'Failed to fetch') {
-                alert('Connection Error: Failed to connect to the backend server at localhost:5000. \n\nPlease ensure your backend is running: \n1. Open a new terminal\n2. cd backend\n3. npm run dev');
+                alert('Connection Error: Unable to connect to the healthcare server. Please try again in a moment.');
             } else {
                 alert(error.message || 'Failed to analyze symptoms. Please check backend logs.');
             }
@@ -286,7 +286,7 @@ export const TriageForm = () => {
                                     maxLength={10}
                                     value={patientData.emergencyContact}
                                     onChange={(e) => setPatientData({ ...patientData, emergencyContact: e.target.value.replace(/\D/g, '') })}
-                                    className="w-full p-4 bg-rose-50/30 rounded-[1.5rem] border-none focus:ring-4 focus:ring-rose-500/10 font-bold transition-all text-slate-900 placeholder:text-slate-400 text-rose-900"
+                                    className="w-full p-4 bg-rose-50/30 rounded-[1.5rem] border-none focus:ring-4 focus:ring-rose-500/10 font-bold transition-all placeholder:text-slate-400 text-rose-900"
                                 />
                             </div>
 
